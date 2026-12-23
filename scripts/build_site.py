@@ -113,13 +113,13 @@ def render_sky(items):
 aria-label="{total}個の夢のうち、達成した{done}個が明るい軌跡を描く星空">
 <defs>
 <linearGradient id="air" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#0b0f17"/><stop offset=".45" stop-color="#101a30"/>
-<stop offset=".78" stop-color="#1d5560"/>
+<stop offset="0" stop-color="#0b0f17"/><stop offset=".45" stop-color="#12162f"/>
+<stop offset=".78" stop-color="#3d437f"/>
 </linearGradient>
 </defs>
 <rect width="1600" height="900" fill="url(#air)"/>
 {"".join(stars)}
-<path fill="#14283a" d="{ridge(rng, 625, 75)}"/>
+<path fill="#1b2040" d="{ridge(rng, 625, 75)}"/>
 <path fill="#0b0f17" d="{ridge(rng, 700, 40)}"/>
 </svg>"""
 
@@ -183,7 +183,7 @@ PAGE = """<!DOCTYPE html>
 :root {{
   color-scheme: dark;
   --night: #0b0f17; --card: #161d2e; --line: #243049;
-  --text: #e6ebf5; --dim: #9aa6bf; --star: #38e1c4;
+  --text: #e6ebf5; --dim: #9aa6bf; --star: #b9c2ff;
 }}
 * {{ box-sizing: border-box; margin: 0; }}
 body {{
@@ -231,6 +231,9 @@ h1 {{ font-size: clamp(2.4rem, 7vw, 4.2rem); line-height: 1.1; font-weight: 800;
   background: var(--star); border-color: var(--star); color: var(--night); font-weight: 600;
 }}
 :focus-visible {{ outline: 2px solid var(--star); outline-offset: 3px; }}
+.list:nth-of-type(3n+1) {{ --star: #38e1c4; }}
+.list:nth-of-type(3n+2) {{ --star: #7c8cff; }}
+.list:nth-of-type(3n) {{ --star: #f5c451; }}
 section {{ padding: 48px 0 24px; }}
 section header {{ display: flex; justify-content: space-between; align-items: baseline; }}
 h2 {{ font-size: 1.8rem; font-weight: 800; }}
