@@ -91,10 +91,6 @@ def render_sky(items):
         (x1, y1), (x2, y2) = point(radius, start), point(radius, start + sweep)
         return f"M{x1:.1f} {y1:.1f}A{radius:.1f} {radius:.1f} 0 0 1 {x2:.1f} {y2:.1f}"
 
-    faint = "".join(
-        f'<path d="{arc(radius, place(radius))}"/>'
-        for radius in (rng.uniform(15, 900) for _ in range(260))
-    )
     radii = [34 + 800 * (i + rng.random() * 0.6) / len(items) for i in range(len(items))]
     rng.shuffle(radii)
     colors = ["#38e1c4", "#38e1c4", "#a5f3e4", "#ffffff", "#7c8cff", "#b9c2ff", "#f5c451"]
@@ -122,7 +118,6 @@ aria-label="{total}個の夢のうち、達成した{done}個が明るい軌跡�
 </linearGradient>
 </defs>
 <rect width="1600" height="900" fill="url(#air)"/>
-<g class="faint">{faint}</g>
 {"".join(stars)}
 <path fill="#14283a" d="{ridge(rng, 625, 75)}"/>
 <path fill="#0b0f17" d="{ridge(rng, 700, 40)}"/>
@@ -204,7 +199,6 @@ main, footer, .bar {{ max-width: 1080px; margin: 0 auto; padding: 0 20px; }}
 .logo span {{ color: var(--star); }}
 .hero {{ position: relative; height: min(92vh, 860px); min-height: 520px; overflow: hidden; }}
 .hero svg {{ display: block; width: 100%; height: 100%; fill: none; stroke-linecap: round; }}
-.faint {{ stroke: #b9cdf0; stroke-width: 1; opacity: .2; }}
 .hit {{ stroke: transparent; stroke-width: 14; pointer-events: all; }}
 .glow {{ stroke-width: 9; opacity: .16; }}
 .line, .glow {{ stroke-dasharray: 1; animation: expose 3.5s cubic-bezier(.2, .6, .2, 1); }}
