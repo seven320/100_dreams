@@ -122,9 +122,9 @@ aria-label="{total}個の夢のうち、達成した{done}個が明るい軌跡�
 </defs>
 <rect width="1600" height="900" fill="url(#air)"/>
 {"".join(stars)}
-<path fill="#232853" d="{ridge(peaks, 610, 85)}"/>
-<path fill="#161a35" d="{ridge(peaks, 665, 60)}"/>
-<path fill="#0b0f17" d="{ridge(peaks, 715, 28)}"/>
+<path fill="#232853" d="{ridge(peaks, 650, 50)}"/>
+<path fill="#161a35" d="{ridge(peaks, 688, 36)}"/>
+<path fill="#0b0f17" d="{ridge(peaks, 718, 22)}"/>
 </svg>"""
 
 
