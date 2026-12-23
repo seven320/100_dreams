@@ -3,6 +3,7 @@
 使い方: python3 scripts/build_site.py
 """
 
+import json
 import math
 import random
 import re
@@ -15,6 +16,8 @@ REPO_URL = "https://github.com/seven320/100_dreams"
 PROFILE_URL = "https://denden.app/"
 # 写真とフォントはプロフィールサイト (seven320/seven320.github.io) のものを使う
 ASSETS = "https://seven320.github.io"
+
+HORIZON = 630  # 湖面と山の境目の y
 
 # 達成した項目に付ける写真: README の項目名 -> (ファイル名, 一言, 代替テキスト)
 PHOTOS = {
@@ -60,20 +63,16 @@ def count(items):
     return sum(item["done"] for item in items), len(items)
 
 
-def ridge(rng, height, rough):
-    """中点変位で山の稜線を作り、下を塗りつぶすパスを返す。"""
-    ys = [height + rng.uniform(-20, 20) for _ in range(6)]
-    while len(ys) < 160:
-        mids = [(a + b) / 2 + rng.uniform(-rough, rough) for a, b in zip(ys, ys[1:])]
-        ys = [y for pair in zip(ys, mids) for y in pair] + [ys[-1]]
-        rough *= 0.52
-    step = 1600 / (len(ys) - 1)
-    return "M0 900" + "".join(f"L{i * step:.0f} {y:.0f}" for i, y in enumerate(ys)) + "L1600 900Z"
+def ridge(layer):
+    """build_ridge.py で計算した稜線の下を塗りつぶすパスを返す。"""
+    data = json.loads(Path(__file__).with_name("ridge.json").read_text(encoding="utf-8"))
+    points = "".join(f"L{i * data['step']} {HORIZON - y}" for i, y in enumerate(data[layer]))
+    return f"M0 {HORIZON}{points}V{HORIZON + 2}H0Z"
 
 
 def render_sky(items):
     """長時間露光の星空。達成した夢は明るい軌跡、これからの夢は淡い軌跡になる。"""
-    pole_x, pole_y, sweep = 860, 500, math.radians(46)
+    pole_x, pole_y, sweep = 860, 462, math.radians(46)
     rng = random.Random(100)
 
     def point(radius, angle):
@@ -84,7 +83,7 @@ def render_sky(items):
         while True:
             start = rng.uniform(0, math.tau)
             x, y = point(radius, start + sweep / 2)
-            if 30 < x < 1570 and 20 < y < 600:
+            if 30 < x < 1570 and -18 < y < 562:
                 return start
 
     def arc(radius, start):
@@ -113,14 +112,25 @@ def render_sky(items):
 aria-label="{total}個の夢のうち、達成した{done}個が明るい軌跡を描く星空">
 <defs>
 <linearGradient id="air" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#0b0f17"/><stop offset=".45" stop-color="#101a30"/>
-<stop offset=".78" stop-color="#1d5560"/>
+<stop offset="0" stop-color="#0b0f17"/><stop offset=".45" stop-color="#12162f"/>
+<stop offset=".78" stop-color="#3d437f"/>
 </linearGradient>
+<linearGradient id="water" gradientUnits="userSpaceOnUse" x1="0" y1="{HORIZON}" x2="0" y2="800">
+<stop offset="0" stop-color="#0b0f17" stop-opacity=".25"/>
+<stop offset=".55" stop-color="#0b0f17" stop-opacity=".6"/><stop offset="1" stop-color="#0b0f17"/>
+</linearGradient>
+<clipPath id="lake"><rect y="{HORIZON}" width="1600" height="{900 - HORIZON}"/></clipPath>
 </defs>
+<g id="scene">
 <rect width="1600" height="900" fill="url(#air)"/>
 {"".join(stars)}
-<path fill="#14283a" d="{ridge(rng, 625, 75)}"/>
-<path fill="#0b0f17" d="{ridge(rng, 700, 40)}"/>
+<path fill="#20254b" d="{ridge("far")}"/>
+<path fill="#12152b" d="{ridge("near")}"/>
+</g>
+<g class="mirror" clip-path="url(#lake)">
+<use href="#scene" transform="translate(0 {2 * HORIZON}) scale(1 -1)"/>
+</g>
+<rect y="{HORIZON}" width="1600" height="{900 - HORIZON}" fill="url(#water)"/>
 </svg>"""
 
 
@@ -183,7 +193,7 @@ PAGE = """<!DOCTYPE html>
 :root {{
   color-scheme: dark;
   --night: #0b0f17; --card: #161d2e; --line: #243049;
-  --text: #e6ebf5; --dim: #9aa6bf; --star: #38e1c4;
+  --text: #e6ebf5; --dim: #9aa6bf; --star: #b9c2ff;
 }}
 * {{ box-sizing: border-box; margin: 0; }}
 body {{
@@ -203,6 +213,7 @@ main, footer, .bar {{ max-width: 1080px; margin: 0 auto; padding: 0 20px; }}
 .glow {{ stroke-width: 9; opacity: .16; }}
 .line, .glow {{ stroke-dasharray: 1; animation: expose 3.5s cubic-bezier(.2, .6, .2, 1); }}
 .dim .line {{ opacity: .5; }}
+.mirror, .mirror use {{ pointer-events: none; }}
 .trail.on .line {{ stroke: #fff; stroke-width: 5; opacity: 1; }}
 .trail.on .glow {{ opacity: .5; }}
 @keyframes expose {{ from {{ stroke-dashoffset: 1; }} to {{ stroke-dashoffset: 0; }} }}
@@ -231,6 +242,9 @@ h1 {{ font-size: clamp(2.4rem, 7vw, 4.2rem); line-height: 1.1; font-weight: 800;
   background: var(--star); border-color: var(--star); color: var(--night); font-weight: 600;
 }}
 :focus-visible {{ outline: 2px solid var(--star); outline-offset: 3px; }}
+.list:nth-of-type(3n+1) {{ --star: #38e1c4; }}
+.list:nth-of-type(3n+2) {{ --star: #7c8cff; }}
+.list:nth-of-type(3n) {{ --star: #f5c451; }}
 section {{ padding: 48px 0 24px; }}
 section header {{ display: flex; justify-content: space-between; align-items: baseline; }}
 h2 {{ font-size: 1.8rem; font-weight: 800; }}
@@ -272,6 +286,7 @@ ul {{ list-style: none; padding: 0; }}
 .notes span {{ display: block; }}
 [data-show="done"] .todo, [data-show="todo"] .done {{ display: none; }}
 footer {{ padding-top: 24px; padding-bottom: 56px; }}
+footer p {{ margin-top: 10px; font-size: .8rem; color: var(--dim); }}
 a {{ color: var(--star); }}
 @media (max-width: 640px) {{
   .list ul {{ columns: 1; padding: 10px 18px; }}
@@ -302,7 +317,11 @@ a {{ color: var(--star); }}
 {sections}
 </div>
 </main>
-<footer><a href="{repo}">GitHubでリストを見る</a></footer>
+<footer>
+<a href="{repo}">GitHubでリストを見る</a>
+<p>景色は、パンゴン湖畔のメラク村（ラダック）から北を望む山並み。標高データから計算した稜線です。</p>
+<p>Copernicus DEM GLO-30: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
+</footer>
 <script>
 const buttons = document.querySelectorAll("[data-filter]");
 buttons.forEach((button) => button.addEventListener("click", () => {{
