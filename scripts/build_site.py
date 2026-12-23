@@ -3,6 +3,7 @@
 使い方: python3 scripts/build_site.py
 """
 
+import json
 import math
 import random
 import re
@@ -60,20 +61,16 @@ def count(items):
     return sum(item["done"] for item in items), len(items)
 
 
-def ridge(rng, height, rough):
-    """中点変位で山の稜線を作り、下を塗りつぶすパスを返す。"""
-    ys = [height + rng.uniform(-20, 20) for _ in range(6)]
-    while len(ys) < 160:
-        mids = [(a + b) / 2 + rng.uniform(-rough, rough) for a, b in zip(ys, ys[1:])]
-        ys = [y for pair in zip(ys, mids) for y in pair] + [ys[-1]]
-        rough *= 0.52
-    step = 1600 / (len(ys) - 1)
-    return "M0 900" + "".join(f"L{i * step:.0f} {y:.0f}" for i, y in enumerate(ys)) + "L1600 900Z"
+def ridge(layer):
+    """build_ridge.py で計算した稜線の下を塗りつぶすパスを返す。"""
+    data = json.loads(Path(__file__).with_name("ridge.json").read_text(encoding="utf-8"))
+    points = "".join(f"L{i * data['step']} {y}" for i, y in enumerate(data[layer]))
+    return f"M0 900{points}V900Z"
 
 
 def render_sky(items):
     """長時間露光の星空。達成した夢は明るい軌跡、これからの夢は淡い軌跡になる。"""
-    pole_x, pole_y, sweep = 860, 500, math.radians(46)
+    pole_x, pole_y, sweep = 800, 400, math.radians(46)
     rng = random.Random(100)
 
     def point(radius, angle):
@@ -84,7 +81,7 @@ def render_sky(items):
         while True:
             start = rng.uniform(0, math.tau)
             x, y = point(radius, start + sweep / 2)
-            if 30 < x < 1570 and 20 < y < 600:
+            if 30 < x < 1570 and 20 < y < 540:
                 return start
 
     def arc(radius, start):
@@ -113,14 +110,20 @@ def render_sky(items):
 aria-label="{total}個の夢のうち、達成した{done}個が明るい軌跡を描く星空">
 <defs>
 <linearGradient id="air" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#0b0f17"/><stop offset=".45" stop-color="#12162f"/>
-<stop offset=".78" stop-color="#3d437f"/>
+<stop offset="0" stop-color="#0b0f17"/><stop offset=".36" stop-color="#12162f"/>
+<stop offset=".72" stop-color="#4a5196"/>
+</linearGradient>
+<linearGradient id="far" gradientUnits="userSpaceOnUse" x1="0" y1="550" x2="0" y2="760">
+<stop offset="0" stop-color="#262c5e"/><stop offset="1" stop-color="#1b2040"/>
+</linearGradient>
+<linearGradient id="near" gradientUnits="userSpaceOnUse" x1="0" y1="540" x2="0" y2="750">
+<stop offset="0" stop-color="#12162e"/><stop offset="1" stop-color="#0b0f17"/>
 </linearGradient>
 </defs>
 <rect width="1600" height="900" fill="url(#air)"/>
 {"".join(stars)}
-<path fill="#1b2040" d="{ridge(rng, 625, 75)}"/>
-<path fill="#0b0f17" d="{ridge(rng, 700, 40)}"/>
+<path fill="url(#far)" d="{ridge("far")}"/>
+<path fill="url(#near)" d="{ridge("near")}"/>
 </svg>"""
 
 
@@ -275,6 +278,7 @@ ul {{ list-style: none; padding: 0; }}
 .notes span {{ display: block; }}
 [data-show="done"] .todo, [data-show="todo"] .done {{ display: none; }}
 footer {{ padding-top: 24px; padding-bottom: 56px; }}
+footer p {{ margin-top: 10px; font-size: .8rem; color: var(--dim); }}
 a {{ color: var(--star); }}
 @media (max-width: 640px) {{
   .list ul {{ columns: 1; padding: 10px 18px; }}
@@ -305,7 +309,11 @@ a {{ color: var(--star); }}
 {sections}
 </div>
 </main>
-<footer><a href="{repo}">GitHubでリストを見る</a></footer>
+<footer>
+<a href="{repo}">GitHubでリストを見る</a>
+<p>山並みは、カラパタールから見たエベレスト（左）とヌプツェ（右）。標高データから計算した実際の稜線です。</p>
+<p>Copernicus DEM GLO-30: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
+</footer>
 <script>
 const buttons = document.querySelectorAll("[data-filter]");
 buttons.forEach((button) => button.addEventListener("click", () => {{
