@@ -16,6 +16,8 @@ PROFILE_URL = "https://denden.app/"
 # 写真とフォントはプロフィールサイト (seven320/seven320.github.io) のものを使う
 ASSETS = "https://seven320.github.io"
 
+PEAKS_SEED = 3  # 山の形を決める乱数の種。変えると別の山並みになる
+
 # 達成した項目に付ける写真: README の項目名 -> (ファイル名, 一言, 代替テキスト)
 PHOTOS = {
     "南極に行く": ("antarctica-1", "パラダイス湾のペンギン", "南極の雪の上を歩くペンギン。背後の湾に客船と氷山がある。"),
@@ -62,11 +64,11 @@ def count(items):
 
 def ridge(rng, height, rough):
     """中点変位で山の稜線を作り、下を塗りつぶすパスを返す。"""
-    ys = [height + rng.uniform(-20, 20) for _ in range(6)]
-    while len(ys) < 160:
+    ys = [height + rng.uniform(-rough, rough) for _ in range(8)]
+    while len(ys) < 220:
         mids = [(a + b) / 2 + rng.uniform(-rough, rough) for a, b in zip(ys, ys[1:])]
         ys = [y for pair in zip(ys, mids) for y in pair] + [ys[-1]]
-        rough *= 0.52
+        rough *= 0.54
     step = 1600 / (len(ys) - 1)
     return "M0 900" + "".join(f"L{i * step:.0f} {y:.0f}" for i, y in enumerate(ys)) + "L1600 900Z"
 
@@ -75,6 +77,7 @@ def render_sky(items):
     """長時間露光の星空。達成した夢は明るい軌跡、これからの夢は淡い軌跡になる。"""
     pole_x, pole_y, sweep = 860, 500, math.radians(46)
     rng = random.Random(100)
+    peaks = random.Random(PEAKS_SEED)  # 山の形
 
     def point(radius, angle):
         return pole_x + radius * math.cos(angle), pole_y + radius * math.sin(angle)
@@ -119,8 +122,9 @@ aria-label="{total}個の夢のうち、達成した{done}個が明るい軌跡�
 </defs>
 <rect width="1600" height="900" fill="url(#air)"/>
 {"".join(stars)}
-<path fill="#1b2040" d="{ridge(rng, 625, 75)}"/>
-<path fill="#0b0f17" d="{ridge(rng, 700, 40)}"/>
+<path fill="#232853" d="{ridge(peaks, 610, 85)}"/>
+<path fill="#161a35" d="{ridge(peaks, 665, 60)}"/>
+<path fill="#0b0f17" d="{ridge(peaks, 715, 28)}"/>
 </svg>"""
 
 
