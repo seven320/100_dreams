@@ -7,12 +7,14 @@ import json
 import math
 import random
 import re
+import shutil
 import sys
 from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO_URL = "https://github.com/seven320/100_dreams"
+PAGE_URL = "https://seven320.github.io/100_dreams/"
 PROFILE_URL = "https://denden.app/"
 # 写真とフォントはプロフィールサイト (seven320/seven320.github.io) のものを使う
 ASSETS = "https://seven320.github.io"
@@ -26,7 +28,7 @@ PHOTOS = {
     "ペトラ遺跡に行く": ("jordan-1", "ペトラ遺跡の野良猫", "ペトラ遺跡の柱と赤い岩壁を背に横を向く猫。"),
     "ラダックに行く": ("ladakh-1", "レーの寺院", "レーの寺院の中庭に渡された色とりどりの祈祷旗。"),
     "ガラパゴス諸島に行く": ("ecuador-1", "アシカと遊ぶ", "桟橋に座るアシカと、かがんで顔を近づける人。"),
-    "エベレスト見る": ("nepal-1", "チュクンリ山", "チュクンリ山から望む雪山の連なり。谷を雲が覆う。"),
+    "エベレストを見る": ("nepal-1", "チュクンリ山", "チュクンリ山から望む雪山の連なり。谷を雲が覆う。"),
     "イルカと泳ぐ": ("hawaii-1", "ハワイの夕暮れ", "夕暮れのハワイの浜辺。水平線にヤシの木が並ぶ。"),
     "ラクダに乗る": ("mongolia-2", "草原のラクダ", "広い草原に立つラクダ。遠くに白いゲルが見える。"),
 }
@@ -179,6 +181,19 @@ PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>100 dreams</title>
 <meta name="description" content="人生でやってみたいこと。{total}個のうち{done}個を達成。">
+<link rel="canonical" href="{url}">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{url}">
+<meta property="og:title" content="100 dreams">
+<meta property="og:description" content="人生でやってみたいこと。{total}個のうち{done}個を達成。">
+<meta property="og:image" content="{url}og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="湖と山の上に、色とりどりの星の軌跡が円を描く夜空。100 dreams の文字。">
+<meta property="og:locale" content="ja_JP">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 @font-face {{
   font-family: Inter; font-weight: 100 900; font-display: swap;
@@ -364,10 +379,11 @@ def main():
         photos=render_photos(items),
         repo=REPO_URL,
         profile=PROFILE_URL,
+        url=PAGE_URL,
         assets=ASSETS,
     )
     output = ROOT / "site" / "index.html"
-    output.parent.mkdir(exist_ok=True)
+    shutil.copytree(ROOT / "assets", output.parent, dirs_exist_ok=True)
     output.write_text(page, encoding="utf-8")
     print(f"{output.relative_to(ROOT)}: {done}/{total}")
 
